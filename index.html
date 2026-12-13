@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World laws in Lean</title>
+<meta name="description" content="A globe of every project that puts a country's law into Lean, a language where a computer checks every proof.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+/* same ink, paper and red line as lean-israeli-law */
+@font-face {
+  font-family: "Frank Ruhl Libre"; font-weight: 300 900; font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource-variable/frank-ruhl-libre@5.3.1/files/frank-ruhl-libre-latin-wght-normal.woff2) format("woff2");
+}
+:root {
+  --paper: #f6efe4; --ink: #2b2475; --text: #37325f; --red: #c9431f; --sea: #fffaf0; --deep: #1a1450; --none: #ece3d3; --edge: #c9bca4; --hover: #ece2d0;
+  --r1: #d0c9e3; --r2: #a9a0d2; --r3: #7a70b8; --r4: #4f459c; --r5: #2b2475;
+  --serif: "Frank Ruhl Libre", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15132b; --ink: #ece6fb; --text: #c4bde3; --red: #ff7a4f; --sea: #2a2655; --deep: #2d2478; --none: #3a3568; --edge: #57518a; --hover: #23203f;
+    --r1: #4a4490; --r2: #675eb8; --r3: #8b83d8; --r4: #b3acf0; --r5: #e6e2ff;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--paper); color: var(--text); scrollbar-color: var(--edge) transparent; accent-color: var(--ink); }
+::selection { background: var(--ink); color: var(--paper); }
+body { font: 16px/1.5 system-ui, sans-serif; height: 100svh; display: grid; grid-template-columns: minmax(320px, 400px) 1fr; overflow: hidden; }
+a { color: var(--ink); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { color: var(--red); }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 4px; }
+
+#panel { display: flex; flex-direction: column; min-height: 0; padding: 32px 0 0 32px; }
+h1, h2 { font-family: var(--serif); font-weight: 500; color: var(--ink); text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: 2.5rem; line-height: 1.08; }
+h2 { font-size: 2rem; line-height: 1.15; }
+#intro p { margin: 12px 0 20px; max-width: 40ch; }
+#filter { display: flex; align-items: center; gap: 10px; margin-right: 16px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--sea); color: var(--ink); cursor: text; }
+#filter:focus-within { border-color: var(--red); outline: 1.5px solid var(--red); }
+#filter svg { flex: none; }
+#find { flex: 1; min-width: 0; font: inherit; color: var(--ink); caret-color: var(--red); background: none; border: 0; padding: 11px 0; }
+#find::placeholder { color: var(--text); opacity: 1; }
+#find:focus-visible { outline: 0; }
+#repo {
+  position: fixed; z-index: 1; top: 24px; right: 24px; display: flex; align-items: center; gap: 14px; padding: 15px 26px 15px 20px; border-radius: 14px;
+  font: 600 1.5rem/1.2 var(--serif); color: var(--paper); background: var(--ink); text-decoration: none;
+}
+#repo:hover { background: var(--red); color: var(--paper); }
+#repo svg { width: 36px; height: 36px; }
+#scroll { overflow-y: auto; flex: 1; min-height: 0; margin: 4px 0 0 -10px; padding: 6px 0 24px; }
+ul { list-style: none; padding: 0; }
+#list button {
+  width: 100%; display: grid; grid-template-columns: 1.6em 1fr auto; gap: 8px; align-items: baseline; text-align: left;
+  font: 500 1.125rem/1.3 var(--serif); color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer;
+}
+#list button:hover { background: var(--hover); }
+#list .n, .stars { font-variant-numeric: tabular-nums; }
+#list .more { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--edge); }
+#back { font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 0; margin-bottom: 16px; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+#back:hover { color: var(--red); }
+#detail { padding-left: 10px; padding-right: 16px; }
+#detail p { margin-top: 8px; }
+#detail li { padding: 14px 0; border-bottom: 1px solid var(--edge); }
+#detail li:last-child { border: 0; }
+#detail li a { font-weight: 600; overflow-wrap: anywhere; }
+#detail li .kind { margin-top: 2px; font-size: .875rem; }
+#detail .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+#detail .who a { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-weight: 400; }
+#detail .who img { display: block; }
+#detail .stars { float: right; margin-left: 12px; }
+footer { font-size: .875rem; padding: 12px 16px 16px 0; border-top: 1px solid var(--edge); }
+
+#globe { position: relative; min-width: 0; min-height: 0; overflow: hidden; cursor: grab; }
+#globe:active { cursor: grabbing; }
+#globe .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 32px; }
+.tip { font: 500 1.0625rem/1.3 var(--serif); color: var(--ink); background: var(--paper); border: 1px solid var(--ink); padding: 5px 11px; border-radius: 6px; }
+.float-tooltip-kap { background: none !important; padding: 0 !important; }
+[hidden] { display: none !important; }
+
+@media (max-width: 800px) {
+  body { grid-template: 46svh 1fr / 1fr; }
+  #globe { order: -1; }
+  #panel { padding: 8px 0 0 20px; }
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.625rem; }
+  #intro p { margin: 4px 0 10px; }
+  #filter { margin-right: 12px; }
+  #repo { top: 12px; right: 12px; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 12px; font-size: 1.125rem; }
+  #repo svg { width: 28px; height: 28px; }
+  #intro, #scroll { padding-right: 12px; }
+  footer { padding: 8px 12px 8px 0; }
+}
+</style>
+</head>
+<body>
+<main id="panel">
+  <div id="intro">
+    <h1>Law from <span id="countries">many</span> countries, in Lean</h1>
+    <p><span id="projects"></span> The taller the country, the more projects.</p>
+  </div>
+  <label id="filter">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="m12 12 4.5 4.5"/></svg>
+    <input id="find" type="search" placeholder="Filter by country" aria-label="Filter by country" autocomplete="off">
+  </label>
+  <div id="scroll">
+    <ul id="list"></ul>
+    <section id="detail" hidden aria-live="polite"></section>
+  </div>
+  <footer>Listed does not mean checked. <a href="https://github.com/kaminskypavel/lean-world-laws/blob/main/data/projects.csv">Full list</a></footer>
+</main>
+<a id="repo" href="https://github.com/kaminskypavel/lean-world-laws">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5.75C6.146.75 1 5.896 1 12.25c0 5.089 3.292 9.387 7.863 10.91.575.101.79-.244.79-.546 0-.273-.014-1.178-.014-2.142-2.889.532-3.636-.704-3.866-1.35-.13-.331-.69-1.352-1.18-1.625-.402-.216-.977-.748-.014-.762.906-.014 1.553.834 1.769 1.179 1.035 1.74 2.688 1.25 3.349.948.1-.747.402-1.25.733-1.538-2.559-.287-5.232-1.279-5.232-5.678 0-1.25.445-2.285 1.178-3.09-.115-.288-.517-1.467.115-3.048 0 0 .963-.302 3.163 1.179.92-.259 1.897-.388 2.875-.388.977 0 1.955.13 2.875.388 2.2-1.495 3.162-1.179 3.162-1.179.633 1.581.23 2.76.115 3.048.733.805 1.179 1.825 1.179 3.09 0 4.413-2.688 5.39-5.247 5.678.417.36.776 1.05.776 2.128 0 1.538-.014 2.774-.014 3.162 0 .302.216.662.79.547C20.709 21.637 24 17.324 24 12.25 24 5.896 18.854.75 12.5.75Z"/></svg>
+  Star on GitHub
+</a>
+<div id="globe" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script type="module">
+import { feature } from 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm';
+import { csvParse } from 'https://cdn.jsdelivr.net/npm/d3-dsv@3.0.2/+esm';
+
+const REPO = 'https://github.com/kaminskypavel/lean-world-laws';
+const BEYOND = { 'European Union': '🇪🇺', 'International': '🌐', 'Several countries': '🌍', 'Not a country': '✨' };
+const STEPS = [1, 2, 4, 7, 13];  // projects needed for each shade
+const MAP_NAME = { 'United States of America': 'United States', 'N. Cyprus': 'Northern Cyprus', 'Dem. Rep. Congo': 'DR Congo',
+  'Central African Rep.': 'Central African Republic', 'Eq. Guinea': 'Equatorial Guinea', 'S. Sudan': 'South Sudan', 'Bosnia and Herz.': 'Bosnia and Herzegovina',
+  'Dominican Rep.': 'Dominican Republic', 'eSwatini': 'Eswatini', 'W. Sahara': 'Western Sahara', 'Macedonia': 'North Macedonia' };
+const $ = id => document.getElementById(id);
+const slug = s => s.toLowerCase().replaceAll(' ', '-');
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// el('a', { href }, 'text', child): text only ever goes in as text, the list takes pull requests
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+
+const codes = { Turkey: 'TR' };
+const region = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
+for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
+  const code = String.fromCharCode(a, b), name = region.of(code);
+  if (name && Intl.getCanonicalLocales(`und-${code}`)[0] === `und-${code}`) codes[name] ??= code;  // skips retired codes such as DD
+}
+const flag = c => BEYOND[c] ?? (codes[c] ? String.fromCodePoint(...[...codes[c]].map(x => 0x1F1A5 + x.charCodeAt())) : '');
+
+const rows = csvParse(await (await fetch('data/projects.csv')).text()).filter(r => r.State === 'Code' && r.Link.startsWith('https://'));
+const by = Map.groupBy(rows.sort((a, b) => b.Stars - a.Stars || b['Lean KB'] - a['Lean KB']), r => r.Country);
+const n = c => by.get(c)?.length ?? 0;
+const countries = [...by.keys()].filter(c => !(c in BEYOND)).sort((a, b) => n(b) - n(a) || a.localeCompare(b));
+$('countries').textContent = countries.length;
+$('projects').textContent = `${rows.length} projects.`;
+
+for (const c of [...countries, ...Object.keys(BEYOND).filter(n)]) {
+  const li = el('li', { className: c === 'European Union' ? 'more' : '' },
+    el('button', { type: 'button', onclick: () => { location.hash = slug(c); } }, el('span', {}, flag(c)), el('span', {}, c), el('span', { className: 'n' }, n(c))));
+  li.dataset.name = c.toLowerCase();
+  $('list').append(li);
+}
+const none = el('li', { hidden: true });
+$('list').append(none);
+function filter() {
+  const q = $('find').value.trim().toLowerCase();
+  let hits = 0;
+  for (const li of $('list').children) if (li !== none) hits += !(li.hidden = !li.dataset.name.includes(q));
+  none.hidden = hits > 0;
+  none.replaceChildren('Not on the list yet. ', el('a', { href: addLink($('find').value.trim()) }, 'Add it'));
+}
+$('find').oninput = () => { filter(); if (picked) location.hash = ''; };
+$('find').onkeydown = e => { if (e.key === 'Enter' && $('find').value.trim()) $('list').querySelector('li:not([hidden]) button')?.click(); };
+const addLink = c => `${REPO}/issues/new?title=${encodeURIComponent(`Add a project: ${c}`)}&body=${encodeURIComponent(`Country: ${c}\nLink: \nWhat it covers: `)}`;
+
+// who made it: their links, and a way to add the missing ones (GitHub turns that edit into a pull request)
+function who(r) {
+  const owner = r.Link.split('/')[3];
+  const icon = (file, alt) => el('img', { src: `assets/${file}.svg`, alt, width: 24, height: 24 });
+  const x = /^\w{1,15}$/.test(r.X) && el('a', { href: `https://x.com/${r.X}` }, icon('x', `${owner} on X`));
+  const li = r.LinkedIn.startsWith('https://www.linkedin.com/') && el('a', { href: r.LinkedIn }, icon('linkedin', `${owner} on LinkedIn`));
+  return el('div', { className: 'who' }, 'Maintainer: ', el('a', { href: `https://github.com/${owner}` }, owner),
+    ...[x, li, !(x && li) && el('a', { href: `${REPO}/edit/main/data/projects.csv` }, icon('add', ''), 'add yours')].filter(Boolean));
+}
+
+// ---- globe
+let world, shapes = [], picked = null;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const name = d => MAP_NAME[d.properties.name] ?? d.properties.name;
+const shade = c => `--r${STEPS.findLastIndex(low => n(c) >= low) + 1}`;
+
+// the side of a country: its own color, 40% towards the shadow
+const rgb = hex => hex.slice(1).match(/../g).map(x => parseInt(x, 16));
+const side = (hex, deep) => '#' + rgb(hex).map((x, i) => Math.round(x * .6 + rgb(deep)[i] * .4).toString(16).padStart(2, '0')).join('');
+
+function paint() {
+  const color = Object.fromEntries(['--paper', '--sea', '--deep', '--red', '--none', '--edge', '--r1', '--r2', '--r3', '--r4', '--r5'].map(v => [v, css(v)]));
+  const cap = d => name(d) === picked ? color['--red'] : n(name(d)) ? color[shade(name(d))] : color['--none'];
+  const sea = world.globeMaterial();
+  sea.color.set(color['--sea']);
+  sea.shininess = 0;
+  world.polygonCapColor(cap).polygonSideColor(d => side(cap(d), color['--deep']))
+    .polygonStrokeColor(d => n(name(d)) ? color['--paper'] : color['--edge'])
+    .polygonAltitude(d => .006 + Math.sqrt(n(name(d))) * .014);
+}
+
+// middle of the largest piece, so France is not pulled towards Guiana
+function centre(d) {
+  const rings = (d.geometry.type === 'Polygon' ? [d.geometry.coordinates] : d.geometry.coordinates).map(p => p[0]);
+  const box = r => { const x = r.map(p => p[0]), y = r.map(p => p[1]); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+  const [w, e, s, t] = rings.map(box).sort((a, b) => (b[1] - b[0]) * (b[3] - b[2]) - (a[1] - a[0]) * (a[3] - a[2]))[0];
+  return { lat: (s + t) / 2, lng: (w + e) / 2, altitude: Math.min(1.8, .8 + (e - w) / 60) };
+}
+
+try {
+  const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')).json();
+  shapes = feature(topo, topo.objects.countries).features.filter(d => d.properties.name !== 'Antarctica');
+  world = new Globe($('globe'), { animateIn: false })
+    .backgroundColor('rgba(0,0,0,0)').showAtmosphere(false)
+    .polygonsTransitionDuration(calm ? 0 : 400)
+    .polygonLabel(d => el('div', { className: 'tip' }, `${flag(name(d))} ${name(d)}: ${n(name(d)) ? plural(n(name(d)), 'project') : 'none yet'}`.trim()))
+    .onPolygonClick(d => { location.hash = slug(name(d)); });
+  paint();
+  world.polygonsData(shapes);
+  for (const l of world.lights()) l.intensity = l.isAmbientLight ? 3.1 : .5;  // paper, not plastic
+  const controls = world.controls();
+  controls.autoRotate = !calm;
+  controls.autoRotateSpeed = .6;
+  controls.minDistance = 130;
+  controls.maxDistance = 500;
+  // hold still under the pointer, or the country you aim at moves away before the click
+  $('globe').addEventListener('pointerenter', () => { controls.autoRotate = false; });
+  $('globe').addEventListener('pointerleave', () => { controls.autoRotate = !calm && !picked; });
+  new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = $('globe');
+    world.width(w).height(h);
+    if (!picked) world.pointOfView({ altitude: w < h ? 2.1 * Math.min(1.5, h / w) : 2.1 });
+  }).observe($('globe'));
+  world.pointOfView({ lat: 25, lng: -40 });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+} catch (e) {
+  console.error(e);
+  world = null;
+  $('globe').replaceChildren(el('p', { className: 'msg' }, 'The globe needs WebGL and a connection. The list works without it.'));
+}
+
+// ---- one country
+function show() {
+  const want = decodeURIComponent(location.hash.slice(1)), before = picked, moving = document.activeElement !== document.body;
+  picked = [...by.keys(), ...shapes.map(name)].find(c => slug(c) === want) ?? null;
+  $('intro').hidden = $('list').hidden = !!picked;
+  $('detail').hidden = !picked;
+  document.title = picked ? `${picked}: world laws in Lean` : 'World laws in Lean';
+  if (picked) {
+    $('find').value = '';
+    filter();
+    const mine = by.get(picked) ?? [];
+    $('detail').replaceChildren(
+      el('button', { id: 'back', type: 'button', onclick: () => { location.hash = ''; } }, 'All countries'),
+      el('h2', {}, `${flag(picked)} ${picked}`.trim()),
+      mine.length ? el('p', {}, plural(mine.length, 'project') + ', most stars first')
+        : el('p', {}, 'Nobody has put this law into Lean yet. ', el('a', { href: addLink(picked) }, 'Know one? Add it')),
+      el('ul', {}, ...mine.map(r => el('li', {},
+        +r.Stars ? el('span', { className: 'stars', title: `${r.Stars} stars on GitHub` }, `★ ${r.Stars}`) : '',
+        el('a', { href: r.Link }, r.Project.split('/').at(-1)),
+        el('p', {}, (r.Place ? `${r.Place}: ` : '') + r.Covers), el('p', { className: 'kind' }, `Checks: ${r.Kind.toLowerCase()}`), who(r)))));
+    $('scroll').scrollTop = 0;
+    if (moving) $('back').focus();
+  } else if (before && document.activeElement !== $('find')) {
+    [...$('list').children].find(li => li.dataset.name === before.toLowerCase())?.firstChild.focus();
+  }
+  if (!world) return;
+  paint();
+  const shape = shapes.find(d => name(d) === picked);
+  if (shape) {
+    world.controls().autoRotate = false;
+    world.pointOfView(centre(shape), calm ? 0 : 900);
+  }
+}
+addEventListener('hashchange', show);
+addEventListener('keydown', e => { if (e.key === 'Escape' && picked) location.hash = ''; });
+show();
+</script>
+</body>
+</html>
