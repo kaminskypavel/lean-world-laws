@@ -84,6 +84,14 @@ footer { font-size: .875rem; padding: 12px 16px 16px 0; border-top: 1px solid va
 #globe { position: relative; min-width: 0; min-height: 0; overflow: hidden; cursor: grab; }
 #globe:active { cursor: grabbing; }
 #globe .msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 32px; }
+/* a wire globe, the size and place of the real one, until that is drawn */
+#globe { container-type: size; }
+#loading { position: absolute; inset: 0; margin: auto; width: 73cqmin; height: 73cqmin; border-radius: 50%; background: var(--sea); transition: opacity .3s; pointer-events: none; }
+#loading.done { opacity: 0; }
+#loading div { position: absolute; inset: 0; transform-style: preserve-3d; animation: turn 9s linear infinite; }
+#loading i { position: absolute; inset: 0; border: 2.5px solid var(--r2); border-radius: 50%; transform: rotateY(calc(var(--i) * 30deg)); }
+@keyframes turn { from { transform: rotateX(-18deg) rotateY(0); } to { transform: rotateX(-18deg) rotateY(180deg); } }
+@media (prefers-reduced-motion: reduce) { #loading div { animation: none; transform: rotateX(-18deg) rotateY(15deg); } }
 .tip { font: 500 1.0625rem/1.3 var(--serif); color: var(--ink); background: var(--paper); border: 1px solid var(--ink); padding: 5px 11px; border-radius: 6px; }
 .float-tooltip-kap { background: none !important; padding: 0 !important; }
 [hidden] { display: none !important; }
@@ -123,7 +131,7 @@ footer { font-size: .875rem; padding: 12px 16px 16px 0; border-top: 1px solid va
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5.75C6.146.75 1 5.896 1 12.25c0 5.089 3.292 9.387 7.863 10.91.575.101.79-.244.79-.546 0-.273-.014-1.178-.014-2.142-2.889.532-3.636-.704-3.866-1.35-.13-.331-.69-1.352-1.18-1.625-.402-.216-.977-.748-.014-.762.906-.014 1.553.834 1.769 1.179 1.035 1.74 2.688 1.25 3.349.948.1-.747.402-1.25.733-1.538-2.559-.287-5.232-1.279-5.232-5.678 0-1.25.445-2.285 1.178-3.09-.115-.288-.517-1.467.115-3.048 0 0 .963-.302 3.163 1.179.92-.259 1.897-.388 2.875-.388.977 0 1.955.13 2.875.388 2.2-1.495 3.162-1.179 3.162-1.179.633 1.581.23 2.76.115 3.048.733.805 1.179 1.825 1.179 3.09 0 4.413-2.688 5.39-5.247 5.678.417.36.776 1.05.776 2.128 0 1.538-.014 2.774-.014 3.162 0 .302.216.662.79.547C20.709 21.637 24 17.324 24 12.25 24 5.896 18.854.75 12.5.75Z"/></svg>
   Star on GitHub
 </a>
-<div id="globe" aria-hidden="true"></div>
+<div id="globe" aria-hidden="true"><div id="loading"><div><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
 <script type="module">
@@ -221,6 +229,7 @@ function centre(d) {
   return { lat: (s + t) / 2, lng: (w + e) / 2, altitude: Math.min(1.8, .8 + (e - w) / 60) };
 }
 
+const loading = $('loading');
 try {
   const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')).json();
   shapes = feature(topo, topo.objects.countries).features.filter(d => d.properties.name !== 'Antarctica');
@@ -229,6 +238,7 @@ try {
     .polygonsTransitionDuration(calm ? 0 : 400)
     .polygonLabel(d => el('div', { className: 'tip' }, `${flag(name(d))} ${name(d)}: ${n(name(d)) ? plural(n(name(d)), 'project') : 'none yet'}`.trim()))
     .onPolygonClick(d => { location.hash = slug(name(d)); });
+  $('globe').append(loading);  // Globe() empties its box
   paint();
   world.polygonsData(shapes);
   for (const l of world.lights()) l.intensity = l.isAmbientLight ? 3.1 : .5;  // paper, not plastic
@@ -236,16 +246,21 @@ try {
   controls.autoRotate = !calm;
   controls.autoRotateSpeed = .6;
   controls.minDistance = 130;
-  controls.maxDistance = 500;
+  controls.maxDistance = 1200;
   // hold still under the pointer, or the country you aim at moves away before the click
   $('globe').addEventListener('pointerenter', () => { controls.autoRotate = false; });
   $('globe').addEventListener('pointerleave', () => { controls.autoRotate = !calm && !picked; });
   new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = $('globe');
     world.width(w).height(h);
-    if (!picked) world.pointOfView({ altitude: w < h ? 2.1 * Math.min(1.5, h / w) : 2.1 });
+    if (!picked) world.pointOfView({ altitude: Math.hypot(1, 2.93 * Math.max(1, h / w)) - 1 });  // fills 73% of the short side, like #loading
   }).observe($('globe'));
   world.pointOfView({ lat: 25, lng: -40 });
+  // the countries are built in one long step after this, so a timer set now runs when they are on screen
+  setTimeout(() => requestAnimationFrame(() => {
+    loading.classList.add('done');
+    setTimeout(() => loading.remove(), 300);
+  }), 100);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 } catch (e) {
   console.error(e);
