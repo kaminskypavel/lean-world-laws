@@ -102,15 +102,14 @@ def build(rows):
     groups = {k: sorted(c for c in v if by[c]) for k, v in CONTINENTS.items()}
     order = sorted(groups, key=lambda k: (-len(groups[k]), k))
     count = {c: len(by[c]) for v in groups.values() for c in v}
-    alt = f'A turning globe: law from {len(count)} countries in Lean. Most projects: ' + ', '.join(
+    alt = f'A turning globe ringed by flags: law from {len(count)} countries in Lean. Most projects: ' + ', '.join(
         f'{c} {count[c]}' for c in sorted(count, key=lambda c: (-count[c], c))[:6]) + '.'
     for r in rows:
         social(r)  # check every row, not only the ones shown
     scraped = date.fromisoformat(max(r['Last scraped'] for r in live))
     block = {
-        # the <p> keeps it one HTML block: without it GitHub pulls the dark version and the image apart
-        'globe': '<p align="center"><picture>\n  <source media="(prefers-color-scheme: dark)" srcset="assets/globe-dark.gif">\n'
-               f'  <img src="assets/globe-light.gif" alt="{escape(alt)}" width="320">\n</picture></p>',
+        # <picture>, or GitHub turns the image into a link
+        'globe': f'<p align="center"><picture><img src="assets/card.gif" alt="{escape(alt)}" width="640"></picture></p>',
         'numbers': f'Laws written in [Lean](https://lean-lang.org), by country. {len(live)} projects, {len(count)} countries. Last scraped {scraped.day} {scraped:%B %Y}.',
         'lists': '\n\n'.join(f'## {k}\n\n{table(v, by)}' for k, v in [*((k, groups[k]) for k in order), ('Beyond one country', list(BEYOND))]),
     }

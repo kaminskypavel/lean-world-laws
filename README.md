@@ -1,10 +1,7 @@
 # World laws in Lean
 
 <!-- globe -->
-<p align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/globe-dark.gif">
-  <img src="assets/globe-light.gif" alt="A turning globe: law from 64 countries in Lean. Most projects: Canada 21, United States 20, China 18, Brazil 16, Japan 16, India 13." width="320">
-</picture></p>
+<p align="center"><picture><img src="assets/card.gif" alt="A turning globe ringed by flags: law from 64 countries in Lean. Most projects: Canada 21, United States 20, China 18, Brazil 16, Japan 16, India 13." width="640"></picture></p>
 <!-- /globe -->
 
 <!-- numbers -->
